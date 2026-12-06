@@ -1,12 +1,19 @@
 // BTC Ledger entry: trend-following with drawdown discipline.
 // Per asset it follows the trend of its BTC-quoted closes (fast/slow EMA cross with a
-// momentum gate), sizes entries at a fixed share of total holdings, leaves on a trend
-// break or a hard stop, and brakes the whole book (exit all, cool down) when equity
-// draws down past a limit from its peak: the score is final BTC times one minus the
-// worst drawdown, so capital preservation is half the game. It keeps an exact internal
-// replica of the ledger (BigInt throughout) so sizing, stops and the brake read the
-// same numbers the replay will. Deterministic: no clock, no randomness.
-// See STRATEGY.md for the full description.
+// momentum gate), sizes entries at a fixed share of total holdings, and brakes the
+// whole book (exit all, cool down) when equity draws down past a limit from its peak:
+// the score is final BTC times one minus the worst drawdown, so capital preservation
+// is half the game.
+//
+// Exits carry hysteresis, because whipsaw churn was the practice window's biggest
+// cost: a trend break (close under the fast EMA, or the fast EMA under the slow one)
+// must read on 4 consecutive lines of that asset before the position is sold, and
+// after any exit the asset cannot be re-entered for 8 steps. The one exit that is
+// never confirmed is the hard stop, 5% under the average entry, which sells at once.
+//
+// It keeps an exact internal replica of the ledger (BigInt throughout) so sizing,
+// stops and the brake read the same numbers the replay will. Deterministic: no
+// clock, no randomness. See STRATEGY.md for the full description.
 
 const STEP_MS = 15 * 60_000;
 const PBTC = 10n ** 12n;
